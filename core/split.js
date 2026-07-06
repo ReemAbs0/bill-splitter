@@ -4,14 +4,19 @@
 /**
  * Split a total amount into `n` equal shares (in dollars, rounded to cents).
  *
- * ⚠️ Known bug (issue #1): this rounds each share independently, so the shares
- * don't always add back up to the original total. e.g. splitAmount(10, 3)
- * returns [3.33, 3.33, 3.33] which sums to 9.99, not 10.00.
+ * Works in integer cents and hands out the leftover pennies one at a time so
+ * the shares always sum back to exactly `total`, instead of rounding each
+ * share independently (which can drop or add a cent).
  */
 function splitAmount(total, n) {
   if (n <= 0) throw new Error("n must be a positive number");
-  const share = Math.round((total / n) * 100) / 100;
-  return Array(n).fill(share);
+  const totalCents = Math.round(total * 100);
+  const baseCents = Math.floor(totalCents / n);
+  const remainder = totalCents - baseCents * n;
+  return Array.from({ length: n }, (_, i) => {
+    const cents = baseCents + (i < remainder ? 1 : 0);
+    return cents / 100;
+  });
 }
 
 /**
