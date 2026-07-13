@@ -1,0 +1,317 @@
+<!-- Design 4: "The Corkboard" — kitchen fridge corkboard, sticky notes, pass-around -->
+<title>412 Maple St — The Board</title>
+<style>
+  :root {
+    --cork: #c9a06c;
+    --cork-dark: #b98a56;
+    --frame: #6b4c31;
+    --ink: #2c2013;
+    --ink-soft: #6b5a44;
+    --note-priya: #e8c468;
+    --note-marcus: #9db4c0;
+    --note-dani: #d98f77;
+    --pin: #b23b3b;
+    --pin-shadow: rgba(0,0,0,0.35);
+    --focus: #b23b3b;
+    --card: #fbf4e4;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --cork: #241a12; --cork-dark: #1b1310; --frame: #3a2a1c; --ink: #ece4d8; --ink-soft: #b8a98f;
+      --note-priya: #b6923f; --note-marcus: #5f7c8a; --note-dani: #ab6046;
+      --card: #2a2119; --focus: #e0685a;
+    }
+  }
+  :root[data-theme="dark"] {
+    --cork: #241a12; --cork-dark: #1b1310; --frame: #3a2a1c; --ink: #ece4d8; --ink-soft: #b8a98f;
+    --note-priya: #b6923f; --note-marcus: #5f7c8a; --note-dani: #ab6046;
+    --card: #2a2119; --focus: #e0685a;
+  }
+  :root[data-theme="light"] {
+    --cork: #c9a06c; --cork-dark: #b98a56; --frame: #6b4c31; --ink: #2c2013; --ink-soft: #6b5a44;
+    --note-priya: #e8c468; --note-marcus: #9db4c0; --note-dani: #d98f77;
+    --card: #fbf4e4; --focus: #b23b3b;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; color: var(--ink); padding: 34px 20px 90px;
+    background:
+      radial-gradient(circle at 10% 20%, rgba(0,0,0,0.05) 0, transparent 3px),
+      radial-gradient(circle at 30% 60%, rgba(0,0,0,0.05) 0, transparent 3px),
+      radial-gradient(circle at 70% 15%, rgba(0,0,0,0.05) 0, transparent 3px),
+      radial-gradient(circle at 85% 80%, rgba(0,0,0,0.05) 0, transparent 3px),
+      radial-gradient(circle at 50% 45%, rgba(0,0,0,0.04) 0, transparent 3px),
+      var(--cork);
+    background-size: 40px 40px, 55px 55px, 35px 35px, 60px 60px, 45px 45px, 100% 100%;
+    font-family: "Avenir Next", "Nunito", "Segoe UI", sans-serif;
+  }
+  .board { max-width: 960px; margin: 0 auto; border: 14px solid var(--frame); border-radius: 4px; padding: 26px 30px 44px; }
+
+  header.board-head { text-align: center; margin-bottom: 18px; }
+  .washi {
+    display: inline-block; background: color-mix(in srgb, var(--note-dani) 70%, var(--card));
+    color: var(--ink); padding: 4px 22px; font-size: 0.68rem; text-transform: uppercase;
+    letter-spacing: 0.1em; transform: rotate(-1.5deg); border-radius: 2px; opacity: 0.9;
+  }
+  h1.board-title {
+    font-family: "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive;
+    font-size: 2.4rem; margin: 10px 0 2px; transform: rotate(-0.6deg); text-wrap: balance;
+  }
+  .board-sub { color: var(--ink-soft); font-size: 0.9rem; }
+
+  input.tab-input { position: absolute; opacity: 0; pointer-events: none; }
+  nav.tabs { display: flex; justify-content: center; gap: 14px; margin: 20px 0 30px; flex-wrap: wrap; }
+  nav.tabs label {
+    cursor: pointer; background: var(--card); padding: 8px 18px; font-size: 0.85rem;
+    border-radius: 2px; box-shadow: 0 3px 6px rgba(0,0,0,0.25); position: relative;
+    font-family: "Segoe Print", "Bradley Hand", cursive; color: var(--ink-soft);
+  }
+  nav.tabs label::before {
+    content: ""; position: absolute; top: -5px; left: 50%; transform: translateX(-50%);
+    width: 9px; height: 9px; border-radius: 50%; background: var(--pin);
+    box-shadow: 0 2px 3px var(--pin-shadow);
+  }
+  body:has(#s1:checked) label[for="s1"],
+  body:has(#s2:checked) label[for="s2"],
+  body:has(#s3:checked) label[for="s3"],
+  body:has(#s4:checked) label[for="s4"] {
+    color: var(--ink); font-weight: 700; transform: translateY(-2px);
+  }
+  body:has(#s1:focus-visible) label[for="s1"],
+  body:has(#s2:focus-visible) label[for="s2"],
+  body:has(#s3:focus-visible) label[for="s3"],
+  body:has(#s4:focus-visible) label[for="s4"] {
+    outline: 2px solid var(--focus); outline-offset: 2px;
+  }
+
+  .panel { display: none; }
+  body:has(#s1:checked) .panel-dashboard,
+  body:has(#s2:checked) .panel-add,
+  body:has(#s3:checked) .panel-settle,
+  body:has(#s4:checked) .panel-history { display: block; }
+
+  h2.board-section-title {
+    text-align: center; font-family: "Segoe Print", "Bradley Hand", cursive; font-size: 1.3rem;
+    margin: 0 0 20px; transform: rotate(-0.4deg);
+  }
+
+  /* dashboard: sticky notes per person */
+  .notes-row { display: flex; justify-content: center; gap: 26px; flex-wrap: wrap; }
+  .note {
+    width: 190px; padding: 18px 16px 20px; border-radius: 2px; box-shadow: 3px 6px 14px rgba(0,0,0,0.3);
+    position: relative;
+  }
+  .note::before {
+    content: ""; position: absolute; top: -8px; left: 50%; transform: translateX(-50%);
+    width: 14px; height: 14px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #e8837c, var(--pin) 60%);
+    box-shadow: 0 3px 4px var(--pin-shadow);
+  }
+  .note.priya { background: var(--note-priya); transform: rotate(-2deg); }
+  .note.marcus { background: var(--note-marcus); transform: rotate(1.5deg); }
+  .note.dani { background: var(--note-dani); transform: rotate(-1deg); }
+  .note .who { font-family: "Segoe Print", "Bradley Hand", cursive; font-size: 1.15rem; margin: 0 0 6px; }
+  .note .amt { font-size: 1.3rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .note .status { font-size: 0.72rem; color: var(--ink); opacity: 0.75; margin-top: 4px; }
+
+  .summary-card {
+    max-width: 560px; margin: 34px auto 0; background: var(--card); border-radius: 6px;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.25); padding: 18px 24px; display: flex; justify-content: space-around;
+    text-align: center;
+  }
+  .summary-card .label { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-soft); }
+  .summary-card .val { font-size: 1.15rem; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+  .index-cards { display: flex; gap: 16px; justify-content: center; margin-top: 30px; flex-wrap: wrap; }
+  .index-card {
+    background: var(--card); border-radius: 3px; padding: 10px 16px; box-shadow: 2px 4px 8px rgba(0,0,0,0.2);
+    font-size: 0.85rem; transform: rotate(0.8deg);
+  }
+  .index-card .amt { font-weight: 700; margin-left: 8px; }
+  .index-card .due { display: block; font-size: 0.68rem; color: var(--ink-soft); }
+
+  /* add expense: a note being written */
+  .write-note {
+    max-width: 420px; margin: 0 auto; background: var(--note-dani); border-radius: 3px;
+    box-shadow: 4px 8px 18px rgba(0,0,0,0.3); padding: 26px 26px 30px; transform: rotate(-1deg); position: relative;
+  }
+  .write-note::before {
+    content: ""; position: absolute; top: -8px; left: 50%; transform: translateX(-50%);
+    width: 14px; height: 14px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #e8837c, var(--pin) 60%); box-shadow: 0 3px 4px var(--pin-shadow);
+  }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 0.7rem; color: var(--ink); opacity: 0.75; margin-bottom: 4px; font-weight: 700; }
+  .field input, .field select {
+    width: 100%; background: rgba(255,255,255,0.35); border: none; border-bottom: 2px solid rgba(0,0,0,0.25);
+    padding: 6px 8px; font-size: 0.95rem; color: var(--ink); font-family: inherit; border-radius: 2px 2px 0 0;
+  }
+  .field input:focus-visible, .field select:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .toggle-row { display: flex; gap: 8px; }
+  .toggle-row label {
+    flex: 1; text-align: center; padding: 7px; border-radius: 3px; background: rgba(255,255,255,0.35);
+    font-size: 0.82rem; cursor: pointer;
+  }
+  .toggle-row input { position: absolute; opacity: 0; }
+  .toggle-row input:checked + span { font-weight: 800; text-decoration: underline; }
+  .ratio-line { display: flex; justify-content: space-between; font-size: 0.85rem; padding: 4px 0; }
+  .ratio-line input {
+    width: 54px; text-align: right; background: rgba(255,255,255,0.4); border: none; border-radius: 3px;
+    padding: 2px 4px; font-family: inherit;
+  }
+  button.pin-btn {
+    width: 100%; margin-top: 14px; background: var(--pin); color: #fff8f0; border: none; border-radius: 4px;
+    padding: 12px; font-size: 0.95rem; font-weight: 700; cursor: pointer;
+    font-family: "Segoe Print", "Bradley Hand", cursive;
+  }
+  button.pin-btn:hover { filter: brightness(1.08); }
+  button.pin-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+  /* settle up */
+  .settle-wrap { display: flex; flex-direction: column; gap: 18px; max-width: 480px; margin: 0 auto; }
+  .settle-note {
+    background: var(--card); border-radius: 4px; box-shadow: 3px 6px 14px rgba(0,0,0,0.25);
+    padding: 16px 20px; display: flex; align-items: center; justify-content: space-between;
+  }
+  .settle-note .who { font-family: "Segoe Print", "Bradley Hand", cursive; font-size: 1.05rem; }
+  .settle-note .amt { font-weight: 800; font-variant-numeric: tabular-nums; }
+  button.settle-btn {
+    background: transparent; border: 2px solid var(--pin); color: var(--pin); border-radius: 20px;
+    padding: 6px 14px; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; cursor: pointer;
+  }
+  button.settle-btn:hover { background: var(--pin); color: #fff8f0; }
+  button.settle-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .settle-caption { text-align: center; color: var(--ink-soft); font-size: 0.82rem; max-width: 46ch; margin: -4px auto 4px; }
+
+  /* history: a corkboard strip of past notes, smaller */
+  .history-grid { display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; }
+  .hist-note {
+    width: 200px; background: var(--card); border-radius: 3px; box-shadow: 2px 5px 10px rgba(0,0,0,0.22);
+    padding: 14px 16px; font-size: 0.85rem;
+  }
+  .hist-note .title { font-weight: 700; margin-bottom: 4px; }
+  .hist-note .amt { font-size: 1.05rem; font-weight: 800; margin: 4px 0; font-variant-numeric: tabular-nums; }
+  .hist-note .meta { font-size: 0.68rem; color: var(--ink-soft); }
+  .badge {
+    display: inline-block; font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.04em;
+    padding: 2px 7px; border-radius: 10px; margin-bottom: 6px;
+  }
+  .badge.recurring { background: color-mix(in srgb, var(--note-marcus) 60%, var(--card)); }
+  .badge.onetime { background: color-mix(in srgb, var(--note-dani) 60%, var(--card)); }
+
+  ::selection { background: var(--pin); color: #fff8f0; }
+</style>
+
+<input type="radio" name="screen" id="s1" class="tab-input" checked>
+<input type="radio" name="screen" id="s2" class="tab-input">
+<input type="radio" name="screen" id="s3" class="tab-input">
+<input type="radio" name="screen" id="s4" class="tab-input">
+
+<div class="board">
+  <header class="board-head">
+    <span class="washi">the household board</span>
+    <h1 class="board-title">412 Maple St.</h1>
+    <p class="board-sub">whoever's holding the tablet — add it here</p>
+  </header>
+
+  <nav class="tabs">
+    <label for="s1">Board</label>
+    <label for="s2">Pin a New One</label>
+    <label for="s3">Settle Up</label>
+    <label for="s4">Old Notes</label>
+  </nav>
+
+  <section class="panel panel-dashboard">
+    <h2 class="board-section-title">who owes what right now</h2>
+    <div class="notes-row">
+      <div class="note priya"><div class="who">Priya</div><div class="amt">+$1,077.59</div><div class="status">is owed</div></div>
+      <div class="note marcus"><div class="who">Marcus</div><div class="amt">-$591.79</div><div class="status">owes the house</div></div>
+      <div class="note dani"><div class="who">Dani</div><div class="amt">-$485.80</div><div class="status">owes the house</div></div>
+    </div>
+
+    <div class="summary-card">
+      <div><div class="label">Spent this month</div><div class="val">$2,117.37</div></div>
+      <div><div class="label">Things pinned</div><div class="val">4</div></div>
+      <div><div class="label">Payments to clear it</div><div class="val">2</div></div>
+    </div>
+
+    <div class="index-cards">
+      <div class="index-card">Rent <span class="amt">$1,800.00</span><span class="due">due the 1st, every month</span></div>
+      <div class="index-card">Electric <span class="amt">$95.00</span><span class="due">due the 12th</span></div>
+      <div class="index-card">Internet <span class="amt">$80.00</span><span class="due">due the 15th</span></div>
+    </div>
+  </section>
+
+  <section class="panel panel-add">
+    <h2 class="board-section-title">pin a new expense</h2>
+    <div class="write-note">
+      <div class="field"><label>What was it?</label><input type="text" value="Costco run" /></div>
+      <div class="field"><label>How much?</label><input type="text" value="$142.37" /></div>
+      <div class="field">
+        <label>Who paid?</label>
+        <select><option>Dani</option><option>Priya</option><option>Marcus</option></select>
+      </div>
+      <div class="field">
+        <label>Split it how?</label>
+        <div class="toggle-row">
+          <label><input type="radio" name="split" /><span>Evenly</span></label>
+          <label><input type="radio" name="split" checked /><span>Custom</span></label>
+        </div>
+      </div>
+      <div class="field">
+        <label>Custom shares (Marcus was traveling)</label>
+        <div class="ratio-line"><span>Priya</span><input value="$64.07" /></div>
+        <div class="ratio-line"><span>Dani</span><input value="$49.83" /></div>
+        <div class="ratio-line"><span>Marcus</span><input value="$28.47" /></div>
+      </div>
+      <div class="field">
+        <label>Does this repeat?</label>
+        <div class="toggle-row">
+          <label><input type="radio" name="recur" checked /><span>Just this once</span></label>
+          <label><input type="radio" name="recur" /><span>Every month</span></label>
+        </div>
+      </div>
+      <button class="pin-btn" type="button">📌 Pin it to the board</button>
+    </div>
+  </section>
+
+  <section class="panel panel-settle">
+    <h2 class="board-section-title">time to settle up</h2>
+    <p class="settle-caption">Just 2 payments clears everyone — nobody needs to pay Dani and Marcus separately.</p>
+    <div class="settle-wrap">
+      <div class="settle-note"><span class="who">Marcus owes Priya</span><span class="amt">$591.79</span><button class="settle-btn">Done</button></div>
+      <div class="settle-note"><span class="who">Dani owes Priya</span><span class="amt">$485.80</span><button class="settle-btn">Done</button></div>
+    </div>
+  </section>
+
+  <section class="panel panel-history">
+    <h2 class="board-section-title">everything pinned so far</h2>
+    <div class="history-grid">
+      <div class="hist-note">
+        <span class="badge recurring">repeats</span>
+        <div class="title">Rent</div>
+        <div class="amt">$1,800.00</div>
+        <div class="meta">paid by Priya · split evenly</div>
+      </div>
+      <div class="hist-note">
+        <span class="badge recurring">repeats</span>
+        <div class="title">Internet</div>
+        <div class="amt">$80.00</div>
+        <div class="meta">paid by Dani · split evenly</div>
+      </div>
+      <div class="hist-note">
+        <span class="badge recurring">repeats</span>
+        <div class="title">Electric</div>
+        <div class="amt">$95.00</div>
+        <div class="meta">paid by Marcus · split evenly</div>
+      </div>
+      <div class="hist-note">
+        <span class="badge onetime">one-time</span>
+        <div class="title">Costco run</div>
+        <div class="amt">$142.37</div>
+        <div class="meta">paid by Dani · custom 45/35/20</div>
+      </div>
+    </div>
+  </section>
+</div>

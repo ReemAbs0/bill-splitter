@@ -1,0 +1,260 @@
+<!-- Design 3: "Till Tape" — thermal receipt / register aesthetic -->
+<title>412 Maple St — Household Receipt</title>
+<style>
+  :root {
+    --room: #dcdad2;
+    --paper: #f2efe6;
+    --ink: #2b2b2b;
+    --ink-soft: #767267;
+    --perf: #c7c3b6;
+    --stamp: #b3392c;
+    --owed: #4a6b4f;
+    --focus: #b3392c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --room: #0c0c0c; --paper: #1c1a17; --ink: #ece7dc;
+      --ink-soft: #a8a292; --perf: #38352e; --stamp: #e0685a; --owed: #7fb087; --focus: #e0685a;
+    }
+  }
+  :root[data-theme="dark"] {
+    --room: #0c0c0c; --paper: #1c1a17; --ink: #ece7dc; --ink-soft: #a8a292;
+    --perf: #38352e; --stamp: #e0685a; --owed: #7fb087; --focus: #e0685a;
+  }
+  :root[data-theme="light"] {
+    --room: #dcdad2; --paper: #f2efe6; --ink: #2b2b2b; --ink-soft: #767267;
+    --perf: #c7c3b6; --stamp: #b3392c; --owed: #4a6b4f; --focus: #b3392c;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--room); color: var(--ink); padding: 48px 16px 90px;
+    font-family: "Courier New", ui-monospace, monospace;
+  }
+  .roll { max-width: 400px; margin: 0 auto; }
+  .tape {
+    background: var(--paper); padding: 30px 26px 10px;
+    box-shadow: 0 18px 40px -18px rgba(0,0,0,0.4);
+    clip-path: polygon(
+      0% 8px, 3% 0%, 6% 8px, 9% 0%, 12% 8px, 15% 0%, 18% 8px, 21% 0%, 24% 8px, 27% 0%, 30% 8px, 33% 0%,
+      36% 8px, 39% 0%, 42% 8px, 45% 0%, 48% 8px, 51% 0%, 54% 8px, 57% 0%, 60% 8px, 63% 0%, 66% 8px, 69% 0%,
+      72% 8px, 75% 0%, 78% 8px, 81% 0%, 84% 8px, 87% 0%, 90% 8px, 93% 0%, 96% 8px, 99% 0%, 100% 8px,
+      100% 100%, 0% 100%
+    );
+  }
+  .store-name {
+    text-align: center; font-family: "Arial Narrow", "Helvetica Neue Condensed", Arial, sans-serif;
+    font-weight: 700; font-size: 1.5rem; letter-spacing: 0.04em; text-transform: uppercase; margin: 0;
+  }
+  .store-sub { text-align: center; font-size: 0.72rem; color: var(--ink-soft); margin: 4px 0 0; }
+  .barcode-rule {
+    height: 14px; margin: 18px 0; background-image: repeating-linear-gradient(
+      to right, var(--ink) 0, var(--ink) 1px, transparent 1px, transparent 3px
+    ); opacity: 0.6;
+  }
+
+  input.tab-input { position: absolute; opacity: 0; pointer-events: none; }
+  nav.tabs { display: flex; justify-content: center; gap: 6px; margin-bottom: 16px; font-size: 0.68rem; }
+  nav.tabs label {
+    cursor: pointer; padding: 6px 9px; border: 1px dashed var(--ink-soft); color: var(--ink-soft);
+    text-transform: uppercase; letter-spacing: 0.04em;
+  }
+  body:has(#s1:checked) label[for="s1"],
+  body:has(#s2:checked) label[for="s2"],
+  body:has(#s3:checked) label[for="s3"],
+  body:has(#s4:checked) label[for="s4"] {
+    background: var(--ink); color: var(--paper); border-color: var(--ink); font-weight: 700;
+  }
+  body:has(#s1:focus-visible) label[for="s1"],
+  body:has(#s2:focus-visible) label[for="s2"],
+  body:has(#s3:focus-visible) label[for="s3"],
+  body:has(#s4:focus-visible) label[for="s4"] {
+    outline: 2px solid var(--focus); outline-offset: 2px;
+  }
+
+  .panel { display: none; }
+  body:has(#s1:checked) .panel-dashboard,
+  body:has(#s2:checked) .panel-add,
+  body:has(#s3:checked) .panel-settle,
+  body:has(#s4:checked) .panel-history { display: block; }
+
+  h2.tape-title {
+    text-align: center; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.1em;
+    margin: 0 0 14px; font-weight: 700;
+  }
+  .line-item {
+    display: flex; align-items: baseline; font-size: 0.86rem; padding: 3px 0;
+  }
+  .line-item .name { white-space: nowrap; }
+  .line-item .leader { flex: 1; border-bottom: 1px dotted var(--ink-soft); margin: 0 6px; transform: translateY(-4px); }
+  .line-item .amt { white-space: nowrap; font-weight: 700; }
+  .line-item.owed .amt { color: var(--owed); }
+  .line-item.owes .amt { color: var(--stamp); }
+  .sub { font-size: 0.68rem; color: var(--ink-soft); margin: -2px 0 8px; padding-left: 2px; }
+
+  .total-line {
+    display: flex; justify-content: space-between; border-top: 1px solid var(--ink); margin-top: 14px;
+    padding-top: 8px; font-size: 0.95rem; font-weight: 700;
+  }
+  .footnote { font-size: 0.68rem; color: var(--ink-soft); text-align: center; margin-top: 16px; }
+
+  .recurring-block { margin-top: 20px; }
+  .recurring-block .hdr { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-soft); margin-bottom: 6px; }
+
+  /* add expense — receipt style form */
+  .field { margin-bottom: 14px; }
+  .field label {
+    display: block; font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.05em;
+    color: var(--ink-soft); margin-bottom: 4px;
+  }
+  .field input, .field select {
+    width: 100%; background: transparent; border: none; border-bottom: 1px dotted var(--ink-soft);
+    padding: 4px 2px; font-size: 0.9rem; color: var(--ink); font-family: inherit;
+  }
+  .field input:focus-visible, .field select:focus-visible { outline: 1px solid var(--focus); }
+  .toggle-row { display: flex; gap: 8px; font-size: 0.78rem; }
+  .toggle-row label { flex: 1; text-align: center; padding: 6px; border: 1px dashed var(--ink-soft); cursor: pointer; }
+  .toggle-row input { position: absolute; opacity: 0; }
+  .toggle-row input:checked + span { font-weight: 700; }
+  .ratio-line { display: flex; justify-content: space-between; font-size: 0.85rem; padding: 3px 0; }
+  .ratio-line input { width: 46px; text-align: right; background: transparent; border: none; border-bottom: 1px dotted var(--ink-soft); font-family: inherit; }
+  button.print-btn {
+    width: 100%; margin-top: 10px; background: var(--ink); color: var(--paper); border: none;
+    padding: 12px; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.08em; cursor: pointer;
+    font-family: inherit;
+  }
+  button.print-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+  /* settle up */
+  .settle-line { display: flex; justify-content: space-between; align-items: center; font-size: 0.88rem; padding: 8px 0; border-bottom: 1px dotted var(--perf); }
+  .settle-line .who { }
+  .settle-line .amt { font-weight: 700; }
+  button.paid-btn {
+    background: transparent; border: 1px solid var(--owed); color: var(--owed); font-size: 0.65rem;
+    padding: 4px 8px; text-transform: uppercase; letter-spacing: 0.04em; cursor: pointer; font-family: inherit;
+  }
+  button.paid-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+  /* history */
+  .hist-line { padding: 8px 0; border-bottom: 1px dotted var(--perf); }
+  .hist-top { display: flex; justify-content: space-between; font-size: 0.88rem; }
+  .hist-top .amt { font-weight: 700; }
+  .hist-meta { font-size: 0.65rem; color: var(--ink-soft); margin-top: 2px; }
+  .chip { text-transform: uppercase; letter-spacing: 0.04em; }
+  .chip.recurring::before { content: "↻ "; }
+  .chip.onetime::before { content: "• "; }
+
+  .tape-end {
+    height: 30px; background: var(--paper);
+    clip-path: polygon(
+      0% 0%, 100% 0%, 100% calc(100% - 8px), 96% 100%, 93% calc(100% - 8px), 90% 100%, 87% calc(100% - 8px),
+      84% 100%, 81% calc(100% - 8px), 78% 100%, 75% calc(100% - 8px), 72% 100%, 69% calc(100% - 8px), 66% 100%,
+      63% calc(100% - 8px), 60% 100%, 57% calc(100% - 8px), 54% 100%, 51% calc(100% - 8px), 48% 100%,
+      45% calc(100% - 8px), 42% 100%, 39% calc(100% - 8px), 36% 100%, 33% calc(100% - 8px), 30% 100%,
+      27% calc(100% - 8px), 24% 100%, 21% calc(100% - 8px), 18% 100%, 15% calc(100% - 8px), 12% 100%,
+      9% calc(100% - 8px), 6% 100%, 3% calc(100% - 8px), 0% 100%
+    );
+  }
+  ::selection { background: var(--stamp); color: var(--paper); }
+</style>
+
+<input type="radio" name="screen" id="s1" class="tab-input" checked>
+<input type="radio" name="screen" id="s2" class="tab-input">
+<input type="radio" name="screen" id="s3" class="tab-input">
+<input type="radio" name="screen" id="s4" class="tab-input">
+
+<div class="roll">
+  <nav class="tabs">
+    <label for="s1">Balances</label>
+    <label for="s2">New Sale</label>
+    <label for="s3">Settle</label>
+    <label for="s4">Tape</label>
+  </nav>
+
+  <div class="tape">
+    <p class="store-name">412 Maple St.</p>
+    <p class="store-sub">household register · priya · marcus · dani</p>
+    <div class="barcode-rule"></div>
+
+    <section class="panel panel-dashboard">
+      <h2 class="tape-title">Current Balances</h2>
+      <div class="line-item owed"><span class="name">Priya</span><span class="leader"></span><span class="amt">+$1,077.59</span></div>
+      <div class="sub">is owed by the house</div>
+      <div class="line-item owes"><span class="name">Marcus</span><span class="leader"></span><span class="amt">-$591.79</span></div>
+      <div class="sub">owes the house</div>
+      <div class="line-item owes"><span class="name">Dani</span><span class="leader"></span><span class="amt">-$485.80</span></div>
+      <div class="sub">owes the house</div>
+
+      <div class="total-line"><span>SPENT THIS CYCLE</span><span>$2,117.37</span></div>
+      <div class="footnote">4 items rung up · 2 transfers to settle</div>
+
+      <div class="recurring-block">
+        <div class="hdr">Standing monthly items</div>
+        <div class="line-item"><span class="name">Rent</span><span class="leader"></span><span class="amt">$1,800.00</span></div>
+        <div class="line-item"><span class="name">Electric</span><span class="leader"></span><span class="amt">$95.00</span></div>
+        <div class="line-item"><span class="name">Internet</span><span class="leader"></span><span class="amt">$80.00</span></div>
+      </div>
+    </section>
+
+    <section class="panel panel-add">
+      <h2 class="tape-title">Ring Up New Item</h2>
+      <div class="field"><label>Item</label><input type="text" value="Costco run" /></div>
+      <div class="field"><label>Amount</label><input type="text" value="$142.37" /></div>
+      <div class="field">
+        <label>Paid by</label>
+        <select><option>Dani</option><option>Priya</option><option>Marcus</option></select>
+      </div>
+      <div class="field">
+        <label>Split method</label>
+        <div class="toggle-row">
+          <label><input type="radio" name="split" /><span>Equal</span></label>
+          <label><input type="radio" name="split" checked /><span>Custom ratio</span></label>
+        </div>
+      </div>
+      <div class="field">
+        <label>Ratio</label>
+        <div class="ratio-line"><span>Priya — 45%</span><input value="64.07" /></div>
+        <div class="ratio-line"><span>Dani — 35%</span><input value="49.83" /></div>
+        <div class="ratio-line"><span>Marcus — 20%</span><input value="28.47" /></div>
+      </div>
+      <div class="field">
+        <label>Recurrence</label>
+        <div class="toggle-row">
+          <label><input type="radio" name="recur" checked /><span>One-time</span></label>
+          <label><input type="radio" name="recur" /><span>Monthly</span></label>
+        </div>
+      </div>
+      <button class="print-btn" type="button">Print to Tape</button>
+    </section>
+
+    <section class="panel panel-settle">
+      <h2 class="tape-title">Settle Up</h2>
+      <p class="footnote" style="margin-bottom:14px;">2 transfers zero the house — the fewest possible.</p>
+      <div class="settle-line"><span class="who">Marcus → Priya</span><span class="amt">$591.79</span><button class="paid-btn">Paid</button></div>
+      <div class="settle-line"><span class="who">Dani → Priya</span><span class="amt">$485.80</span><button class="paid-btn">Paid</button></div>
+      <div class="total-line"><span>TOTAL TRANSFERRED</span><span>$1,077.59</span></div>
+    </section>
+
+    <section class="panel panel-history">
+      <h2 class="tape-title">Full Tape</h2>
+      <div class="hist-line">
+        <div class="hist-top"><span>Rent</span><span class="amt">$1,800.00</span></div>
+        <div class="hist-meta"><span class="chip recurring">recurring</span> · paid by Priya · equal ×3</div>
+      </div>
+      <div class="hist-line">
+        <div class="hist-top"><span>Internet</span><span class="amt">$80.00</span></div>
+        <div class="hist-meta"><span class="chip recurring">recurring</span> · paid by Dani · equal ×3</div>
+      </div>
+      <div class="hist-line">
+        <div class="hist-top"><span>Electric</span><span class="amt">$95.00</span></div>
+        <div class="hist-meta"><span class="chip recurring">recurring</span> · paid by Marcus · equal ×3</div>
+      </div>
+      <div class="hist-line">
+        <div class="hist-top"><span>Costco run</span><span class="amt">$142.37</span></div>
+        <div class="hist-meta"><span class="chip onetime">one-time</span> · paid by Dani · ratio 45/35/20</div>
+      </div>
+      <div class="total-line"><span>TOTAL</span><span>$2,117.37</span></div>
+    </section>
+  </div>
+  <div class="tape-end"></div>
+</div>
