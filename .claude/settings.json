@@ -26,5 +26,25 @@
       "Bash(git push --force:*)",
       "Bash(sudo:*)"
     ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=\"$(jq -r '.tool_input.file_path // .tool_response.filePath')\"; if [[ \"$f\" == *.js ]]; then node --check \"$f\" || exit 2; fi",
+            "statusMessage": "Checking JS syntax..."
+          },
+          {
+            "type": "command",
+            "command": "f=\"$(jq -r '.tool_input.file_path // .tool_response.filePath')\"; case \"$f\" in *core/*.js|*server.js|*test/*.js|*public/app.js) npm test --silent || exit 2 ;; esac",
+            "statusMessage": "Running tests...",
+            "timeout": 60
+          }
+        ]
+      }
+    ]
   }
 }

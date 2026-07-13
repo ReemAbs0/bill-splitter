@@ -1,0 +1,341 @@
+<!-- Design 2: "Meter" — utility-panel / technical readout -->
+<title>412 Maple St — Household Meter</title>
+<style>
+  :root {
+    --panel: #e9edec;
+    --card: #fbfcfb;
+    --card-line: #d3dad8;
+    --ink: #172023;
+    --ink-soft: #5c6b6e;
+    --lcd-bg: #1b2326;
+    --lcd-amber: #e0a63b;
+    --lcd-red: #d16456;
+    --lcd-green: #6bb583;
+    --accent: #3a6e7a;
+    --focus: #3a6e7a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --panel: #0f1416; --card: #171f22; --card-line: #2b3538; --ink: #e7edec;
+      --ink-soft: #8fa1a4; --lcd-bg: #10171a; --lcd-amber: #f0b64f; --lcd-red: #e0776a;
+      --lcd-green: #7ec897; --accent: #5fa0ae; --focus: #5fa0ae;
+    }
+  }
+  :root[data-theme="dark"] {
+    --panel: #0f1416; --card: #171f22; --card-line: #2b3538; --ink: #e7edec;
+    --ink-soft: #8fa1a4; --lcd-bg: #10171a; --lcd-amber: #f0b64f; --lcd-red: #e0776a;
+    --lcd-green: #7ec897; --accent: #5fa0ae; --focus: #5fa0ae;
+  }
+  :root[data-theme="light"] {
+    --panel: #e9edec; --card: #fbfcfb; --card-line: #d3dad8; --ink: #172023;
+    --ink-soft: #5c6b6e; --lcd-bg: #1b2326; --lcd-amber: #e0a63b; --lcd-red: #d16456;
+    --lcd-green: #6bb583; --accent: #3a6e7a; --focus: #3a6e7a;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--panel); color: var(--ink);
+    font-family: "Bahnschrift", "SF Compact Text", "Segoe UI", Arial, sans-serif;
+  }
+  .lcd {
+    font-family: "Space Mono", "SF Mono", Consolas, ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+  .shell { max-width: 980px; margin: 0 auto; padding: 36px 24px 80px; }
+
+  header.nameplate {
+    display: flex; justify-content: space-between; align-items: flex-end;
+    border-bottom: 3px solid var(--ink); padding-bottom: 14px; margin-bottom: 22px;
+  }
+  .nameplate .id { font-size: 0.7rem; letter-spacing: 0.12em; color: var(--ink-soft); text-transform: uppercase; }
+  .nameplate h1 { font-size: 1.6rem; margin: 4px 0 0; letter-spacing: 0.01em; }
+  .nameplate .unit-tag {
+    font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-soft);
+    border: 1px solid var(--card-line); padding: 5px 10px; border-radius: 3px;
+  }
+
+  input.tab-input { position: absolute; opacity: 0; pointer-events: none; }
+  nav.tabs { display: flex; gap: 8px; margin-bottom: 22px; }
+  nav.tabs label {
+    cursor: pointer; flex: 1; text-align: center; padding: 10px 8px; font-size: 0.72rem;
+    text-transform: uppercase; letter-spacing: 0.08em; border: 1px solid var(--card-line);
+    border-radius: 4px; background: var(--card); color: var(--ink-soft); transition: all .15s;
+  }
+  body:has(#s1:checked) label[for="s1"],
+  body:has(#s2:checked) label[for="s2"],
+  body:has(#s3:checked) label[for="s3"],
+  body:has(#s4:checked) label[for="s4"] {
+    background: var(--accent); color: var(--card); border-color: var(--accent); font-weight: 700;
+  }
+  body:has(#s1:focus-visible) label[for="s1"],
+  body:has(#s2:focus-visible) label[for="s2"],
+  body:has(#s3:focus-visible) label[for="s3"],
+  body:has(#s4:focus-visible) label[for="s4"] {
+    outline: 2px solid var(--focus); outline-offset: 2px;
+  }
+
+  .panel { display: none; }
+  body:has(#s1:checked) .panel-dashboard,
+  body:has(#s2:checked) .panel-add,
+  body:has(#s3:checked) .panel-settle,
+  body:has(#s4:checked) .panel-history { display: block; }
+
+  h2.section-title {
+    font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-soft);
+    margin: 0 0 14px; font-weight: 700;
+  }
+
+  /* dashboard: gauge cards */
+  .gauge-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .gauge-card {
+    background: var(--card); border: 1px solid var(--card-line); border-radius: 8px; padding: 16px;
+  }
+  .gauge-card .who { font-size: 0.95rem; font-weight: 700; }
+  .gauge-card .role { font-size: 0.68rem; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.06em; }
+  .readout {
+    margin-top: 12px; background: var(--lcd-bg); border-radius: 5px; padding: 12px 14px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .readout .value { font-size: 1.35rem; }
+  .readout.amber .value { color: var(--lcd-amber); text-shadow: 0 0 10px color-mix(in srgb, var(--lcd-amber) 55%, transparent); }
+  .readout.red .value { color: var(--lcd-red); text-shadow: 0 0 10px color-mix(in srgb, var(--lcd-red) 55%, transparent); }
+  .readout .unit { font-size: 0.62rem; color: #8a9a9d; text-transform: uppercase; letter-spacing: 0.08em; }
+  .bar-track { height: 6px; background: var(--card-line); border-radius: 3px; margin-top: 10px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 3px; }
+  .bar-fill.amber { background: var(--lcd-amber); }
+  .bar-fill.red { background: var(--lcd-red); }
+
+  .meta-strip { display: flex; gap: 12px; margin-top: 16px; }
+  .meta-chip {
+    flex: 1; background: var(--card); border: 1px solid var(--card-line); border-radius: 6px;
+    padding: 10px 14px;
+  }
+  .meta-chip .label { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-soft); }
+  .meta-chip .val { font-size: 1.05rem; margin-top: 2px; }
+
+  .schedule { margin-top: 18px; display: flex; flex-direction: column; gap: 8px; }
+  .schedule-row {
+    display: flex; justify-content: space-between; align-items: center; background: var(--card);
+    border: 1px solid var(--card-line); border-radius: 6px; padding: 10px 14px; font-size: 0.88rem;
+  }
+  .schedule-row .next { font-size: 0.72rem; color: var(--ink-soft); }
+  .pulse-dot {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--lcd-green); display: inline-block; margin-right: 8px;
+  }
+
+  /* add expense */
+  .console { background: var(--card); border: 1px solid var(--card-line); border-radius: 10px; padding: 22px; max-width: 620px; }
+  .field { margin-bottom: 16px; }
+  .field label {
+    display: block; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.07em;
+    color: var(--ink-soft); margin-bottom: 6px; font-weight: 700;
+  }
+  .field input, .field select {
+    width: 100%; background: var(--panel); border: 1px solid var(--card-line); border-radius: 5px;
+    padding: 9px 11px; font-size: 0.95rem; color: var(--ink); font-family: inherit;
+  }
+  .field input:focus-visible, .field select:focus-visible, .toggle-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .toggle-row { display: flex; gap: 8px; }
+  .toggle-btn {
+    flex: 1; text-align: center; padding: 9px; border-radius: 5px; border: 1px solid var(--card-line);
+    background: var(--panel); color: var(--ink-soft); font-size: 0.82rem; cursor: pointer;
+  }
+  input.hidden-radio { position: absolute; opacity: 0; }
+  input.hidden-radio:checked + .toggle-btn { background: var(--accent); color: var(--card); border-color: var(--accent); font-weight: 700; }
+  .ratio-grid { display: flex; flex-direction: column; gap: 8px; }
+  .ratio-line { display: grid; grid-template-columns: 1fr 80px 70px; gap: 10px; align-items: center; font-size: 0.9rem; }
+  .ratio-line input {
+    background: var(--lcd-bg); color: var(--lcd-amber); border: none; border-radius: 4px; padding: 6px 8px;
+    text-align: right; font-family: "Space Mono", monospace;
+  }
+  button.commit-btn {
+    margin-top: 4px; background: var(--accent); color: var(--card); border: none; border-radius: 6px;
+    padding: 11px 24px; font-size: 0.85rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+    cursor: pointer;
+  }
+  button.commit-btn:hover { filter: brightness(1.1); }
+  button.commit-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+  /* settle up: circuit diagram */
+  .circuit { background: var(--card); border: 1px solid var(--card-line); border-radius: 10px; padding: 26px; }
+  .circuit-note { color: var(--ink-soft); font-size: 0.85rem; margin: 0 0 20px; max-width: 55ch; }
+  .flow-row {
+    display: grid; grid-template-columns: 140px 1fr 140px 100px; align-items: center; gap: 12px;
+    padding: 14px 0; border-bottom: 1px solid var(--card-line);
+  }
+  .node { font-size: 0.92rem; font-weight: 700; text-align: center; }
+  .trace { position: relative; height: 2px; background: var(--card-line); }
+  .trace::after {
+    content: "▸"; position: absolute; right: -2px; top: 50%; transform: translateY(-50%); color: var(--accent);
+  }
+  .flow-amt { text-align: center; }
+  .flow-amt .readout { display: inline-flex; padding: 6px 12px; }
+  button.pay-btn {
+    background: transparent; border: 1px solid var(--lcd-green); color: var(--lcd-green); border-radius: 5px;
+    padding: 7px 12px; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; cursor: pointer;
+  }
+  button.pay-btn:hover { background: var(--lcd-green); color: var(--lcd-bg); }
+  button.pay-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+  /* history: log ticker */
+  .log { display: flex; flex-direction: column; }
+  .log-row {
+    display: grid; grid-template-columns: 90px 1.4fr 100px 110px 110px; gap: 12px; align-items: center;
+    padding: 12px 14px; border-bottom: 1px solid var(--card-line); font-size: 0.88rem;
+  }
+  .log-row:first-child {
+    font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-soft);
+    border-bottom: 2px solid var(--ink); font-weight: 700;
+  }
+  .log-row .amt { text-align: right; font-weight: 700; }
+  .status-chip {
+    font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.05em; padding: 3px 8px;
+    border-radius: 10px; display: inline-flex; align-items: center; width: fit-content;
+  }
+  .status-chip.recurring { background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--accent); }
+  .status-chip.onetime { background: color-mix(in srgb, var(--lcd-red) 18%, transparent); color: var(--lcd-red); }
+
+  ::selection { background: var(--accent); color: var(--card); }
+</style>
+
+<input type="radio" name="screen" id="s1" class="tab-input" checked>
+<input type="radio" name="screen" id="s2" class="tab-input">
+<input type="radio" name="screen" id="s3" class="tab-input">
+<input type="radio" name="screen" id="s4" class="tab-input">
+
+<div class="shell">
+  <header class="nameplate">
+    <div>
+      <div class="id">Unit Meter · Model HH-3</div>
+      <h1>412 Maple Street</h1>
+    </div>
+    <span class="unit-tag">3 occupants online</span>
+  </header>
+
+  <nav class="tabs">
+    <label for="s1">Panel</label>
+    <label for="s2">Log Entry</label>
+    <label for="s3">Settle</label>
+    <label for="s4">History</label>
+  </nav>
+
+  <section class="panel panel-dashboard">
+    <h2 class="section-title">Live Balance Readout</h2>
+    <div class="gauge-grid">
+      <div class="gauge-card">
+        <div class="who">Priya</div>
+        <div class="role">Net creditor</div>
+        <div class="readout amber"><span class="value lcd">+1077.59</span><span class="unit">USD</span></div>
+        <div class="bar-track"><div class="bar-fill amber" style="width:100%"></div></div>
+      </div>
+      <div class="gauge-card">
+        <div class="who">Marcus</div>
+        <div class="role">Owes house</div>
+        <div class="readout red"><span class="value lcd">-591.79</span><span class="unit">USD</span></div>
+        <div class="bar-track"><div class="bar-fill red" style="width:55%"></div></div>
+      </div>
+      <div class="gauge-card">
+        <div class="who">Dani</div>
+        <div class="role">Owes house</div>
+        <div class="readout red"><span class="value lcd">-485.80</span><span class="unit">USD</span></div>
+        <div class="bar-track"><div class="bar-fill red" style="width:45%"></div></div>
+      </div>
+    </div>
+
+    <div class="meta-strip">
+      <div class="meta-chip"><div class="label">Cycle spend</div><div class="val lcd">$2,117.37</div></div>
+      <div class="meta-chip"><div class="label">Entries</div><div class="val lcd">4</div></div>
+      <div class="meta-chip"><div class="label">Transfers to zero</div><div class="val lcd">2</div></div>
+    </div>
+
+    <h2 class="section-title" style="margin-top:24px;">Standing Load (Recurring)</h2>
+    <div class="schedule">
+      <div class="schedule-row"><span><span class="pulse-dot"></span>Rent</span><span class="lcd">$1,800.00</span><span class="next">next: 1st</span></div>
+      <div class="schedule-row"><span><span class="pulse-dot"></span>Electric</span><span class="lcd">$95.00</span><span class="next">next: 12th</span></div>
+      <div class="schedule-row"><span><span class="pulse-dot"></span>Internet</span><span class="lcd">$80.00</span><span class="next">next: 15th</span></div>
+    </div>
+  </section>
+
+  <section class="panel panel-add">
+    <h2 class="section-title">Log New Draw</h2>
+    <div class="console">
+      <div class="field"><label>Description</label><input type="text" value="Costco run" /></div>
+      <div class="field"><label>Amount (USD)</label><input type="text" value="142.37" /></div>
+      <div class="field">
+        <label>Paid by</label>
+        <select><option>Dani</option><option>Priya</option><option>Marcus</option></select>
+      </div>
+      <div class="field">
+        <label>Distribution</label>
+        <div class="toggle-row">
+          <input class="hidden-radio" type="radio" name="split" id="eq" />
+          <label class="toggle-btn" for="eq">Equal</label>
+          <input class="hidden-radio" type="radio" name="split" id="cu" checked />
+          <label class="toggle-btn" for="cu">Custom ratio</label>
+        </div>
+      </div>
+      <div class="field">
+        <label>Ratio (%) → share</label>
+        <div class="ratio-grid">
+          <div class="ratio-line"><span>Priya</span><input value="45" /><span class="lcd">$64.07</span></div>
+          <div class="ratio-line"><span>Dani</span><input value="35" /><span class="lcd">$49.83</span></div>
+          <div class="ratio-line"><span>Marcus</span><input value="20" /><span class="lcd">$28.47</span></div>
+        </div>
+      </div>
+      <div class="field">
+        <label>Recurrence</label>
+        <div class="toggle-row">
+          <input class="hidden-radio" type="radio" name="recur" id="ro" checked />
+          <label class="toggle-btn" for="ro">One-time</label>
+          <input class="hidden-radio" type="radio" name="recur" id="rr" />
+          <label class="toggle-btn" for="rr">Monthly</label>
+        </div>
+      </div>
+      <button class="commit-btn" type="button">Commit to Meter</button>
+    </div>
+  </section>
+
+  <section class="panel panel-settle">
+    <h2 class="section-title">Settlement Circuit</h2>
+    <div class="circuit">
+      <p class="circuit-note">Solved for minimum transfers: 2 payments zero every balance, down from up to 3 possible pairwise transfers.</p>
+      <div class="flow-row">
+        <div class="node">Marcus</div>
+        <div class="trace"></div>
+        <div class="node">Priya</div>
+        <div class="flow-amt"><span class="readout red" style="display:inline-flex;"><span class="value lcd" style="font-size:1rem;">591.79</span></span></div>
+        <button class="pay-btn">Mark paid</button>
+      </div>
+      <div class="flow-row">
+        <div class="node">Dani</div>
+        <div class="trace"></div>
+        <div class="node">Priya</div>
+        <div class="flow-amt"><span class="readout red" style="display:inline-flex;"><span class="value lcd" style="font-size:1rem;">485.80</span></span></div>
+        <button class="pay-btn">Mark paid</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel panel-history">
+    <h2 class="section-title">Draw History</h2>
+    <div class="log">
+      <div class="log-row"><span>Kind</span><span>Entry</span><span>Paid by</span><span>Split</span><span class="amt">Amount</span></div>
+      <div class="log-row">
+        <span class="status-chip recurring">Recur</span><span>Rent</span><span>Priya</span><span>Equal ×3</span>
+        <span class="amt lcd">$1,800.00</span>
+      </div>
+      <div class="log-row">
+        <span class="status-chip recurring">Recur</span><span>Internet</span><span>Dani</span><span>Equal ×3</span>
+        <span class="amt lcd">$80.00</span>
+      </div>
+      <div class="log-row">
+        <span class="status-chip recurring">Recur</span><span>Electric</span><span>Marcus</span><span>Equal ×3</span>
+        <span class="amt lcd">$95.00</span>
+      </div>
+      <div class="log-row">
+        <span class="status-chip onetime">Once</span><span>Costco run</span><span>Dani</span><span>Ratio 45/35/20</span>
+        <span class="amt lcd">$142.37</span>
+      </div>
+    </div>
+  </section>
+</div>
